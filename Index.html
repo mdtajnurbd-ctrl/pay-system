@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>বেতন নির্ধারণ সিস্টেম – জেএসআই-০১/২০২৬</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Noto Sans Bengali',Kalpurush,SolaimanLipi,sans-serif;background:#eef1f5;margin:0;padding:15px;color:#111}
+.wrap{max-width:900px;margin:auto;background:#fff;padding:20px;box-shadow:0 0 8px #aaa}
+h1{font-size:20px;text-align:center;margin:5px 0}
+h2{font-size:17px;background:#1f3b63;color:#fff;padding:8px;margin:25px 0 5px}
+h3{font-size:15px;margin:15px 0 5px}
+table{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:14px}
+th,td{border:1px solid #444;padding:5px;vertical-align:middle}
+th{background:#e4e9f0}
+input,select{width:100%;box-sizing:border-box;padding:6px;font:inherit;border:1px solid #999}
+.req{color:#c00;font-size:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+button{padding:9px 18px;font:inherit;border:0;background:#1f3b63;color:#fff;cursor:pointer;border-radius:3px}
+button.g{background:#2e7d32}button.r{background:#777}button.d{background:#b71c1c}
+.box{background:#fff7e0;padding:10px;border:1px solid #d9b44a;margin:10px 0}
+.box input{width:240px;margin:3px}
+#login{max-width:360px;margin:60px auto}
+#login input{width:100%;margin:5px 0}
+#report{background:#fff;padding:25px;width:780px;font-size:13px}
+#report h2{background:none;color:#000;border-bottom:2px solid #000;padding:2px}
+.note{font-size:12px;margin-top:20px}
+.hide{display:none}
+</style>
+</head>
+<body>
+
+<div id="login" class="wrap">
+ <h1>বেতন নির্ধারণ সিস্টেম</h1>
+ <input id="lu" placeholder="ইউজারনেম">
+ <input id="lp" type="password" placeholder="পাসওয়ার্ড" onkeydown="if(event.key==='Enter')login()">
+ <button onclick="login()" style="width:100%">লগইন</button>
+ <p class="note">প্রথমবার: admin / admin123 (লগইনের পর পাসওয়ার্ড বদলান)</p>
+</div>
+
+<div id="app" class="wrap hide">
+ <div class="bar">
+  <b id="who"></b>
+  <button class="r" onclick="chPass()">পাসওয়ার্ড বদল</button>
+  <button class="r" onclick="logout()">লগআউট</button>
+ </div>
+
+ <div id="adminBox" class="box hide">
+  <b>অ্যাডমিন প্যানেল</b>
+  <div class="bar">
+   <input id="nu" placeholder="নতুন ইউজারনেম">
+   <input id="np" type="password" placeholder="পাসওয়ার্ড (৬+ অক্ষর)">
+   <select id="nr" style="width:140px"><option value="user">সাধারণ ইউজার</option><option value="admin">অ্যাডমিন</option></select>
+   <button onclick="addUser()">ইউজার যোগ</button>
+  </div>
+  <div id="userList"></div>
+ </div>
+
+ <div class="box">
+  <b>সার্ভিস নম্বর দিয়ে খুঁজুন:</b>
+  <input id="q" placeholder="সার্ভিস নম্বর" onkeydown="if(event.key==='Enter')doSearch()">
+  <button onclick="doSearch()">সার্চ</button>
+  <button class="r" onclick="listAll()">সব রেকর্ড</button>
+  <button class="r" onclick="exportData()">ব্যাকআপ (Export)</button>
+  <button class="r" onclick="document.getElementById('imp').click()">ইমপোর্ট</button>
+  <input type="file" id="imp" accept=".json" class="hide" onchange="importData(event)">
+  <div id="result"></div>
+ </div>
+
+ <h1>বেতন নির্ধারণ – জেসিও এবং অন্যান্য পদবি বিভাগ (এমওডিসহ)<br>জেএসআই-০১/২০২৬ অনুযায়ী</h1>
+ <form id="f" onsubmit="return submitForm(event)">
+  <div id="formBody"></div>
+  <p class="note">বি.দ্র.: (ক) জেএসআই-০১/২০২৬ অনুযায়ী বেতন নির্ধারণের প্রয়োজনে উপরে বর্ণিত তথ্যের অতিরিক্ত তথ্য/ডকুমেন্ট ইমেজ হোল্ডার কর্তৃক সংশ্লিষ্ট জেসিও এবং অন্যান্য পদবি ইউনিট এর নিকট থেকে সংগ্রহ করা যেতে পারে। (খ) বেতন নির্ধারণ সংক্রান্ত কোন ফিল্ড বা ফিল্ডে উল্লিখিত কোন ফিল্ড এর পরিবর্তন হলে তদনুসারে তথ্য সংযোজন/বিয়োজন করা যেতে পারে।</p>
+  <div class="bar"><button class="g" type="submit">সাবমিট (PDF তৈরি ও সেভ)</button><button class="r" type="reset">রিসেট</button></div>
+ </form>
+</div>
+
+<div style="position:absolute;left:-9999px;top:0"><div id="report"></div></div>
+
+<script>
+const REQ='অত্যাবশ্যক',OPT='ঐচ্ছিক';
+const MAR=['অবিবাহিত','বিবাহিত','বিধবা/বিপত্নীক','বিবাহবিচ্ছিন্ন'];
+const SECTIONS=[
+{id:'A',title:'পরিশিষ্ট-ক: চলমান (Running) বেতন নির্ধারণ',blocks:[
+ {h:'১. সাধারণ তথ্য',rows:[['জাতীয় পরিচয়পত্র নম্বর','t',1],['টিআইএন','t',1],['ই-মেইল','t',0]]},
+ {h:'২. পারিবারিক তথ্য',rows:[['বৈবাহিক অবস্থা','s',1],['সন্তান সংখ্যা','n',1],['বিশেষ চাহিদাসম্পন্ন (প্রতিবন্ধী) সন্তান – এরূপ সন্তান থাকলে','t',0]]},
+ {h:'৩.১ চাকরির প্রথম যোগদান সংক্রান্ত তথ্য',rows:[['সার্ভিস পরিচিত নম্বর','t',1],['রিক্রুট/সরাসরি নিয়োগের তারিখ','d',1],['ব্যাচ নম্বর','t',0],['ট্রেড/কোর','t',1],['শপথ/নিয়োগের তারিখে র‍্যাংক','t',1]]},
+ {h:'৩.২ বর্তমান চাকরি সংক্রান্ত তথ্য',rows:[['সার্ভিস (পরিচিত) নম্বর','t',1],['বর্তমান ট্রেড/কোর','t',1],['বর্তমান র‍্যাংকে যোগদানের তারিখ','d',1],['বর্তমান র‍্যাংক','t',1],['গরমিল হলে বর্তমান পদে যোগদান/পদোন্নতি সংক্রান্ত আদেশের কপি','f',0],['সাজেস্টেড পদে পদোন্নতির তারিখ','d',1],['সাজেস্টেড পদে পদোন্নতির আদেশ সংযুক্তি','f',1],['উচ্চ মাধ্যমিক পরীক্ষা পাশের সন','t',1],['উচ্চ মাধ্যমিক পরীক্ষার সনদের সংযুক্তি','f',1]]},
+ {h:'৪. উত্তর স্কেল সংক্রান্ত তথ্য (বিদ্যমান জেএসআই অনুযায়ী)',rows:[['ধরন (০১/০৭/১৯৯৭ থেকে ১৪/১২/২০১৫ পর্যন্ত উত্তর স্কেল (টাইম স্কেল) / ০১/০৭/২০১৫ হতে ৩০/০৬/২০২৬ এর মধ্যে ১০ বছর/৬ বছর ভিত্তিতে)','t',1],['স্কেল প্রাপ্তিতে র‍্যাংক','t',1],['উত্তর স্কেল প্রাপ্তির তারিখ','d',1],['প্রাপ্ত স্কেল','t',1],['নির্ধারিত বেতন','n',1]]}
+]},
+{id:'B',title:'পরিশিষ্ট-খ: উত্তর স্কেলে বেতন নির্ধারণ (০১/০৭/২০২৬ হতে ৩০/০৬/২০২৭)',blocks:[
+ {h:'১. সাধারণ তথ্য',rows:[['উত্তর স্কেল প্রাপ্যতার তারিখ','d',1]]},
+ {h:'২. উত্তর স্কেল / টাইম স্কেল প্রাপ্তির পূর্বের তথ্য',rows:[['সংশ্লিষ্ট র‍্যাংকে ইতিপূর্বে প্রাপ্ত উত্তর স্কেল/টাইম স্কেল প্রাপ্তির সংখ্যা','n',1],['পূর্বে প্রাপ্ত টাইম স্কেল/উত্তর স্কেল প্রাপ্তির তারিখ','d',1]]},
+ {h:'৪. উত্তর স্কেলে বেতন নির্ধারণ',rows:[['উত্তর স্কেল প্রাপ্তির অফিস আদেশ নম্বর','t',1],['উত্তর স্কেল প্রাপ্তির অফিস আদেশের তারিখ','d',1],['আদেশের প্রতিলিপি','f',1]]}
+]},
+{id:'C',title:'পরিশিষ্ট-গ: পদোন্নতিপ্রাপ্ত পদে বেতন নির্ধারণ-২০২৬',blocks:[
+ {h:'পদোন্নতি তথ্য',rows:[['পদোন্নতি কার্যকরের তারিখ','d',1]]},
+ {h:'পদোন্নতি পদে বেতন নির্ধারণ সংক্রান্ত তথ্য',rows:[['পদোন্নতিপ্রাপ্ত পদের অফিস আদেশ নম্বর','t',1],['আদেশের তারিখ','d',1],['পদোন্নতি কার্যকরের তারিখ','d',1],['আদেশের প্রতিলিপি','f',1]]}
+]},
+{id:'D',title:'পরিশিষ্ট-ঘ: নতুন নিয়োগ [New Joining] এর বেতন নির্ধারণ',blocks:[
+ {h:'১. সাধারণ তথ্য',rows:[['জাতীয় পরিচয়পত্র নম্বর','t',1],['টিআইএন','t',1],['ই-মেইল','t',0]]},
+ {h:'২. পারিবারিক তথ্য',rows:[['বৈবাহিক অবস্থা','s',1],['সন্তান সংখ্যা','n',0],['বিশেষ চাহিদাসম্পন্ন (প্রতিবন্ধী) সন্তান','t',0]]},
+ {h:'৩.১ চাকরির প্রথম যোগদান সংক্রান্ত তথ্য',rows:[['সার্ভিস পরিচিত নম্বর','t',1],['প্রথম যোগদান সংক্রান্ত অফিস আদেশ নম্বর','t',1],['প্রথম যোগদানের অফিস আদেশের তারিখ','d',1],['রিক্রুট/সরাসরি নিয়োগের তারিখ','d',1],['ব্যাচ নম্বর','t',1],['ট্রেড/কোর','t',0],['শপথ/নিয়োগের তারিখে র‍্যাংক','t',1],['নিয়োগের র‍্যাংক অনুযায়ী স্কেল','t',1]]},
+ {h:'৩.২ বর্তমান চাকরি সংক্রান্ত তথ্য',rows:[['বর্তমান ট্রেড/কোর','t',0],['বর্তমান র‍্যাংকে যোগদানের তারিখ','d',1],['বর্তমান র‍্যাংক','t',1]]}
+]},
+{id:'E',title:'ডকুমেন্ট সংযুক্তি',blocks:[
+ {h:'',rows:[['প্রথম বদলি/যোগদান সংক্রান্ত আদেশ','f',1],['গমনাদেশ','f',1],['যোগদান সংক্রান্ত যোগ্যান্বিত ইউনিটের আদেশ','f',1],['এলপিসি','f',0]]}
+]}];
+const BASIC=[['service','ক) সার্ভিস নম্বর','t'],['rank','খ) বর্তমান পদবি','t'],['name','৩) নাম','t'],['unit','৪) বর্তমান ইউনিট','t'],['mobile','৫) মোবাইল ফোন নম্বর [আইবাস++ এ ব্যবহৃত]','t']];
+
+function inp(name,type){
+ if(type==='s')return `<select name="${name}"><option value="">-- বাছাই করুন --</option>${MAR.map(m=>`<option>${m}</option>`).join('')}</select>`;
+ if(type==='d')return `<input type="date" name="${name}">`;
+ if(type==='n')return `<input type="number" min="0" name="${name}">`;
+ if(type==='f')return `<input type="file" name="${name}">`;
+ return `<input type="text" name="${name}">`;
+}
+function build(){
+ let h='<h2>প্রাথমিক তথ্য</h2><table>';
+ BASIC.forEach(b=>h+=`<tr><td style="width:40%">${b[1]} <span class="req">*</span></td><td>${inp(b[0],b[2])}</td></tr>`);
+ h+='</table>';
+ SECTIONS.forEach(s=>{
+  h+=`<h2>${s.title}</h2>`;
+  s.blocks.forEach((b,bi)=>{
+   if(b.h)h+=`<h3>${b.h}</h3>`;
+   h+='<table><tr><th style="width:40px">ক্র.নং</th><th>ইনপুটেড তথ্যাদির বিবরণী</th><th style="width:38%">জেসিও/ওআরএস কর্তৃক প্রদানযোগ্য তথ্যাদি</th><th style="width:80px">অত্যাবশ্যক/ঐচ্ছিক</th></tr>';
+   b.rows.forEach((r,i)=>{h+=`<tr><td>${i+1}</td><td>${r[0]}</td><td>${inp(s.id+'_'+bi+'_'+i,r[1])}</td><td>${r[2]?REQ:OPT}</td></tr>`});
+   h+='</table>';
+  });
+ });
+ document.getElementById('formBody').innerHTML=h;
+}
+build();
+
+/* ---------- স্টোরেজ ও ইউজার ---------- */
+const UK='pay_users',RK='pay_records',SK='pay_session';
+const get=(k,d)=>JSON.parse(localStorage.getItem(k)||d);
+const put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+async function hash(s){
+ try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pay#'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+ catch{let h=5381;for(const c of 'pay#'+s)h=((h<<5)+h+c.charCodeAt(0))|0;return 'x'+h}
+}
+async function initUsers(){
+ if(!get(UK,'[]').length)put(UK,[{username:'admin',pw:await hash('admin123'),role:'admin'}]);
+}
+let me=null;
+async function login(){
+ const u=get(UK,'[]').find(x=>x.username===lu.value.trim());
+ if(!u||u.pw!==await hash(lp.value))return alert('ইউজারনেম/পাসওয়ার্ড ভুল');
+ me={username:u.username,role:u.role};sessionStorage.setItem(SK,JSON.stringify(me));lp.value='';showApp();
+}
+function logout(){sessionStorage.removeItem(SK);me=null;location.reload()}
+function showApp(){
+ login_.style.display=me?'none':'block';
+ app.classList.toggle('hide',!me);
+ if(!me)return;
+ who.textContent='ইউজার: '+me.username+(me.role==='admin'?' (অ্যাডমিন)':'');
+ adminBox.classList.toggle('hide',me.role!=='admin');
+ if(me.role==='admin')renderUsers();
+}
+const login_=document.getElementById('login');
+async function chPass(){
+ const p=prompt('নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর):');if(!p||p.length<6)return;
+ const us=get(UK,'[]');us.find(x=>x.username===me.username).pw=await hash(p);put(UK,us);alert('বদলানো হয়েছে');
+}
+async function addUser(){
+ const u=nu.value.trim(),p=np.value;
+ if(!u||p.length<6)return alert('ইউজারনেম ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন');
+ const us=get(UK,'[]');if(us.some(x=>x.username===u))return alert('ইউজারনেম আছে');
+ us.push({username:u,pw:await hash(p),role:nr.value});put(UK,us);nu.value=np.value='';renderUsers();
+}
+function renderUsers(){
+ userList.innerHTML='<table><tr><th>ইউজার</th><th>ভূমিকা</th><th></th></tr>'+get(UK,'[]').map(u=>`<tr><td>${u.username}</td><td>${u.role==='admin'?'অ্যাডমিন':'ইউজার'}</td><td>${u.username==='admin'?'':`<button class="d" onclick="delUser('${u.username}')">মুছুন</button>`}</td></tr>`).join('')+'</table>';
+}
+function delUser(n){if(confirm(n+' কে মুছবেন? (তার রেকর্ড থেকে যাবে)')){put(UK,get(UK,'[]').filter(u=>u.username!==n));renderUsers()}}
+
+const canSee=r=>me.role==='admin'||r.owner===me.username;
+
+/* ---------- রিপোর্ট ও PDF ---------- */
+const fmt=v=>v||'—';
+function recordHTML(r){
+ let h='<h1 style="font-size:18px;text-align:center">বেতন নির্ধারণ – জেসিও এবং অন্যান্য পদবি বিভাগ (এমওডিসহ)<br>জেএসআই-০১/২০২৬ অনুযায়ী</h1><h2>প্রাথমিক তথ্য</h2><table>';
+ BASIC.forEach(b=>h+=`<tr><td style="width:40%">${b[1]}</td><td>${fmt(r.data[b[0]])}</td></tr>`);
+ h+='</table>';
+ SECTIONS.forEach(s=>{
+  let body='',any=false;
+  s.blocks.forEach((b,bi)=>{
+   let rows='';
+   b.rows.forEach((x,i)=>{const v=r.data[s.id+'_'+bi+'_'+i];if(v)any=true;
+    rows+=`<tr><td>${i+1}</td><td>${x[0]}</td><td>${fmt(v)}</td><td>${x[2]?REQ:OPT}</td></tr>`});
+   body+=(b.h?`<h3>${b.h}</h3>`:'')+`<table><tr><th style="width:35px">ক্র.নং</th><th>বিবরণী</th><th style="width:34%">প্রদত্ত তথ্য</th><th style="width:75px">ধরন</th></tr>${rows}</table>`;
+  });
+  if(any)h+=`<h2>${s.title}</h2>`+body;
+ });
+ return h+`<p style="font-size:11px">জমাদাতা: ${r.owner} | সময়: ${r.saved}</p>`;
+}
+async function makePDF(r){
+ const el=document.getElementById('report');el.innerHTML=recordHTML(r);
+ await document.fonts.ready;
+ const canvas=await html2canvas(el,{scale:2,backgroundColor:'#fff'});
+ const {jsPDF}=window.jspdf,pdf=new jsPDF('p','mm','a4');
+ const m=8,iw=194,pageH=281,ih=canvas.height*iw/canvas.width,pxPer=canvas.height*pageH/ih;
+ let y=0,first=true;
+ while(y<canvas.height){
+  const c=document.createElement('canvas');c.width=canvas.width;c.height=Math.min(pxPer,canvas.height-y);
+  c.getContext('2d').drawImage(canvas,0,y,canvas.width,c.height,0,0,canvas.width,c.height);
+  if(!first)pdf.addPage();first=false;
+  pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',m,m,iw,c.height*iw/canvas.width);y+=pxPer;
+ }
+ return pdf;
+}
+
+/* ---------- সাবমিট / সার্চ ---------- */
+async function submitForm(e){
+ e.preventDefault();
+ const data={};
+ for(const [k,v] of new FormData(f).entries())data[k]=(v instanceof File)?(v.name||''):v;
+ const sv=(data.service||'').trim();
+ if(!sv){alert('সার্ভিস নম্বর আবশ্যক');return false}
+ const all=get(RK,'{}'),old=all[sv];
+ if(old&&!canSee(old)){alert('এই সার্ভিস নম্বরের রেকর্ড অন্য ইউজারের');return false}
+ if(old&&!confirm('আগের রেকর্ড আছে। প্রতিস্থাপন করবেন?'))return false;
+ const rec={service:sv,data,owner:old?old.owner:me.username,saved:new Date().toLocaleString('bn-BD')};
+ all[sv]=rec;
+ try{put(RK,all)}catch{return alert('স্টোরেজ ভরে গেছে'),false}
+ (await makePDF(rec)).save('Service_'+sv+'.pdf');
+ alert('সেভ হয়েছে।');return false;
+}
+function doSearch(){
+ const sv=q.value.trim(),r=get(RK,'{}')[sv];
+ if(!r||!canSee(r))return result.innerHTML='<p style="color:#c00">এই সার্ভিস নম্বরে কোনো রেকর্ড পাওয়া যায়নি।</p>';
+ result.innerHTML=`<div class="bar"><button onclick="dl('${sv}')">PDF ডাউনলোড</button><button class="r" onclick="edit('${sv}')">ফর্মে এডিট</button><button class="d" onclick="del('${sv}')">ডিলিট</button></div><div style="background:#fff;padding:10px;overflow:auto">${recordHTML(r)}</div>`;
+}
+async function dl(sv){(await makePDF(get(RK,'{}')[sv])).save('Service_'+sv+'.pdf')}
+function edit(sv){
+ const r=get(RK,'{}')[sv];
+ Object.entries(r.data).forEach(([k,v])=>{const el=document.querySelector(`#f [name="${k}"]`);if(el&&el.type!=='file')el.value=v});
+ f.scrollIntoView({behavior:'smooth'});
+}
+function del(sv){if(confirm('ডিলিট করবেন?')){const a=get(RK,'{}');delete a[sv];put(RK,a);result.innerHTML='ডিলিট হয়েছে।'}}
+function listAll(){
+ const l=Object.values(get(RK,'{}')).filter(canSee);
+ result.innerHTML=l.length?'<table><tr><th>সার্ভিস নং</th><th>নাম</th><th>জমাদাতা</th><th>সময়</th></tr>'+l.map(x=>`<tr><td><a href="#" onclick="q.value='${x.service}';doSearch();return false">${x.service}</a></td><td>${x.data.name||''}</td><td>${x.owner}</td><td>${x.saved}</td></tr>`).join('')+'</table>':'কোনো রেকর্ড নেই।';
+}
+
+/* ---------- ব্যাকআপ / ইমপোর্ট ---------- */
+function exportData(){
+ const recs=Object.values(get(RK,'{}')).filter(canSee);
+ const out={records:recs,users:me.role==='admin'?get(UK,'[]'):undefined};
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));
+ a.download='pay_backup_'+new Date().toISOString().slice(0,10)+'.json';a.click();
+}
+function importData(e){
+ const fl=e.target.files[0];if(!fl)return;
+ const rd=new FileReader();
+ rd.onload=()=>{try{
+  const j=JSON.parse(rd.result),all=get(RK,'{}');let n=0;
+  (j.records||[]).forEach(r=>{if(!all[r.service]||me.role==='admin'||all[r.service].owner===me.username){all[r.service]=r;n++}});
+  put(RK,all);
+  if(me.role==='admin'&&j.users){const us=get(UK,'[]');j.users.forEach(u=>{if(!us.some(x=>x.username===u.username))us.push(u)});put(UK,us);renderUsers()}
+  alert(n+' টি রেকর্ড ইমপোর্ট হয়েছে')}catch{alert('ফাইল সঠিক নয়')}};
+ rd.readAsText(fl);e.target.value='';
+}
+
+(async()=>{await initUsers();me=JSON.parse(sessionStorage.getItem(SK)||'null');showApp()})();
+</script>
+</body>
+   </html>
